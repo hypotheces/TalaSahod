@@ -139,6 +139,9 @@
       backup: 'Download backup', restore: 'Restore from backup', toast_backup: 'Backup downloaded', restore_confirm2: 'Replace ALL current data with this backup?', toast_restore: 'Backup restored', e_restore: 'That file is not a valid TalaSahod backup.',
       wipe_runs: 'Delete all payroll runs', danger: 'Danger zone', del_account: 'Delete account', del_account_confirm: 'Delete your account and ALL its data? This cannot be undone.', toast_deleted: 'Account deleted',
       storage_note: 'Changes are saved automatically to your account in the cloud, so they follow you to any device. Download a backup to keep your own copy.', err_server: 'Cannot reach the database. Check your internet connection and the Firebase setup in script.js (FIREBASE_CONFIG).', err_save: 'Could not save to the server. Please check your connection.', err_generic: 'Something went wrong. Please try again.', err_recent: 'For security, please log out, log in again, then retry.',
+      forgot_pw: 'Forgot password?', reset_title: 'Reset your password', reset_help: 'Enter your account email and we will send you a link to choose a new password.', reset_btn: 'Send reset link',
+      reset_sent: 'If an account exists for that email, a reset link is on its way. Check your inbox and spam folder.',
+      offline_on: 'You are offline. Changes are saved on this device and will sync when you are back online.', online_back: 'Back online. Syncing your changes…',
       /* help */
       help_title: 'Help center', help_sub: 'Quick answers and a short guide.', guide: 'Quick guide', g1: 'Add employees on the Employees page.', g2: 'Check overtime and deduction rules on the Rules page.', g3: 'Go to Calculate, pick an employee and pay period, then enter hours.',
       g4: 'Save the result to a payroll run and open or print the payslip.', g5: 'Use Reports and the Dashboard to review totals.', about_t: 'About', about_d: 'TalaSahod is a school project that estimates pay for work periods. It is not an official payroll system.',
@@ -234,6 +237,9 @@
       backup: 'I-download ang backup', restore: 'Ibalik mula sa backup', toast_backup: 'Na-download ang backup', restore_confirm2: 'Palitan ang LAHAT ng kasalukuyang data ng backup na ito?', toast_restore: 'Naibalik ang backup', e_restore: 'Hindi wastong backup ng TalaSahod ang file na iyon.',
       wipe_runs: 'Burahin lahat ng payroll run', danger: 'Mapanganib na bahagi', del_account: 'Burahin ang account', del_account_confirm: 'Burahin ang iyong account at LAHAT ng data nito? Hindi na ito mababawi.', toast_deleted: 'Nabura ang account',
       storage_note: 'Awtomatikong sine-save ang mga pagbabago sa iyong account sa cloud, kaya nasa anumang device mo ito. Mag-download ng backup para may sariling kopya.', err_server: 'Hindi maabot ang database. Suriin ang iyong internet at ang Firebase setup sa script.js (FIREBASE_CONFIG).', err_save: 'Hindi makapag-save sa server. Pakisuri ang iyong koneksyon.', err_generic: 'May nangyaring mali. Pakisubukang muli.', err_recent: 'Para sa seguridad, mag-log out at mag-log in muli, saka subukan ulit.',
+      forgot_pw: 'Nakalimutan ang password?', reset_title: 'I-reset ang password', reset_help: 'Ilagay ang email ng iyong account at magpapadala kami ng link para pumili ng bagong password.', reset_btn: 'Ipadala ang reset link',
+      reset_sent: 'Kung may account sa email na iyan, may padalang reset link. Tingnan ang inbox at spam folder.',
+      offline_on: 'Offline ka. Naka-save sa device na ito ang mga pagbabago at magsi-sync kapag online ka na ulit.', online_back: 'Online na ulit. Sini-sync ang iyong mga pagbabago…',
       help_title: 'Tulong', help_sub: 'Mabilis na sagot at maikling gabay.', guide: 'Mabilis na gabay', g1: 'Magdagdag ng empleyado sa pahina ng Mga Empleyado.', g2: 'Suriin ang overtime at mga bawas sa pahina ng Mga Patakaran.', g3: 'Pumunta sa Kalkulahin, pumili ng empleyado at pay period, saka ilagay ang oras.',
       g4: 'I-save ang resulta sa payroll run at buksan o i-print ang payslip.', g5: 'Gamitin ang Mga Ulat at Dashboard para suriin ang kabuuan.', about_t: 'Tungkol dito', about_d: 'Ang TalaSahod ay proyekto sa paaralan na tumatantya ng sahod sa isang work period. Hindi ito opisyal na payroll system.',
       log_emp_add: 'Nagdagdag ng empleyadong {n}', log_emp_edit: 'Na-update ang empleyadong {n}', log_emp_del: 'Binura ang empleyadong {n}', log_run_save: 'Na-save ang payslip ni {n} ({p})', log_run_del: 'Binura ang payslip ni {n}', log_runs_clear: 'Binura lahat ng payroll run',
@@ -320,7 +326,11 @@
     fbPromise = Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')])
       .then(([appM, A, F]) => {
         const app = appM.initializeApp(FIREBASE_CONFIG);
-        const auth = A.getAuth(app), db = F.getFirestore(app);
+        const auth = A.getAuth(app);
+        let db;
+        try {   // keeps a copy of your data on this device and queues changes made offline
+          db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
+        } catch (e) { db = F.getFirestore(app); }
         // resolves once Firebase has restored any saved login
         const ready = new Promise(res => { const off = A.onAuthStateChanged(auth, () => { off(); res(); }); });
         return { auth, db, A, F, ready };
@@ -339,7 +349,10 @@
   // Loads the user's cloud profile; creates it on first sign-in (bringing over any old local data).
   async function loadProfile(x, fu, nameHint) {
     const ref = x.F.doc(x.db, 'users', fu.uid);
-    const snap = await x.F.getDoc(ref);
+    let snap;
+    if (navigator.onLine === false) {   // offline: use the copy saved on this device
+      try { snap = await x.F.getDocFromCache(ref); } catch (e) { throw Object.assign(new Error('offline'), { code: 'unavailable' }); }
+    } else snap = await x.F.getDoc(ref);
     const fallback = nameHint || fu.displayName || String(fu.email || '').split('@')[0];
     if (snap.exists()) {
       const p = snap.data();
@@ -404,12 +417,23 @@
           const p = await loadProfile(x, cred.user);
           return { ok: true, status: 200, user: { email: cred.user.email, name: p.name }, data: p.data };
         }
+        case 'POST /api/reset': {
+          const email = String(body.email || '').trim().toLowerCase();
+          if (!emailOk(email)) return { ok: false, status: 400, error: 'email' };
+          await A.sendPasswordResetEmail(auth, email);
+          return { ok: true, status: 200 };
+        }
         case 'POST /api/logout':
           await A.signOut(auth);
           return { ok: true, status: 200 };
         case 'PUT /api/data':
           if (!fu) return { ok: false, status: 401 };
-          await F.updateDoc(F.doc(db, 'users', fu.uid), { data: cleanData(body.data), updated: F.serverTimestamp() });
+          {
+            // Offline, the write is stored on this device and sent automatically when the connection returns.
+            const w = F.updateDoc(F.doc(db, 'users', fu.uid), { data: cleanData(body.data), updated: F.serverTimestamp() });
+            w.catch(() => { /* handled below or after the timeout */ });
+            await Promise.race([w, new Promise(r => setTimeout(r, 4000))]);
+          }
           return { ok: true, status: 200 };
         case 'PUT /api/profile': {
           if (!fu) return { ok: false, status: 401 };
@@ -675,7 +699,7 @@
             <div class="field"><label for="loginEmail">${esc(t('email'))}</label><input id="loginEmail" type="email" autocomplete="email" placeholder="you@email.com"></div>
             <div class="field"><label for="loginPass">${esc(t('password'))}</label>
               <div class="pass"><input id="loginPass" type="password" autocomplete="current-password" placeholder="${esc(t('ph_pw'))}"><button type="button" data-act="toggle-pass" data-target="loginPass">${esc(t('show'))}</button></div></div>
-            <div class="row-between"><label class="chk"><input type="checkbox" id="loginRemember" checked><span>${esc(t('remember'))}</span></label></div>
+            <div class="row-between"><label class="chk"><input type="checkbox" id="loginRemember" checked><span>${esc(t('remember'))}</span></label><button type="button" class="link" data-act="forgot">${esc(t('forgot_pw'))}</button></div>
             <button class="btn big full" type="submit">${esc(t('login_btn'))}</button>
             <p class="switch">${esc(t('no_account'))} <a class="link" href="#/signup">${esc(t('nav_signup'))}</a></p>
           </form>` : `
@@ -769,6 +793,31 @@
     current = null; draft = {};
     toast(t('toast_signed'));
     go('/app/dashboard');
+  }
+
+  function openReset() {
+    const pre = ($('#loginEmail') && $('#loginEmail').value.trim()) || '';
+    openModal(`<h3 class="mt">${esc(t('reset_title'))}</h3><p class="muted" style="margin-bottom:14px">${esc(t('reset_help'))}</p>
+      <form id="resetForm" novalidate>
+        <div class="field"><label for="resetEmail">${esc(t('email'))}</label><input id="resetEmail" type="email" autocomplete="email" placeholder="you@email.com" value="${esc(pre)}"></div>
+        <p id="resetMsg" class="form-error" role="alert"></p>
+        <div class="actions"><button type="submit" class="btn big">${esc(t('reset_btn'))}</button><button type="button" class="btn ghost" data-act="close-modal">${esc(t('cancel'))}</button></div>
+      </form>`);
+  }
+  async function submitReset(e) {
+    e.preventDefault();
+    const msg = $('#resetMsg'), email = $('#resetEmail').value.trim().toLowerCase();
+    msg.style.color = '';
+    if (!emailOk(email)) { msg.textContent = t('err_email'); return; }
+    const btn = $('button[type=submit]', e.target); btn.disabled = true;
+    const res = await api('POST', '/api/reset', { email });
+    btn.disabled = false;
+    if (!res.ok) {
+      msg.textContent = res.status === 0 ? t('err_server') : res.status === 429 ? t('err_locked', { s: res.retryAfter || 60 }) : res.error === 'email' ? t('err_email') : t('err_generic');
+      return;
+    }
+    msg.style.color = 'var(--ok)';
+    msg.textContent = t('reset_sent');
   }
 
   async function logout() {
@@ -1523,6 +1572,7 @@
     'rule-add-ded'() { $('#dedRules').insertAdjacentHTML('beforeend', dedRowHTML({ id: uid(), name: '', mode: 'fixed', value: 0, enabled: true })); const r = $$('#dedRules .r-name'); r[r.length - 1].focus(); },
     'google-off'() { setAuthMsg(t('err_google_off')); },
     'google-signin': googleSignIn,
+    forgot: openReset,
     'rule-rm'(el) { el.closest('.rule-row').remove(); },
     async 'rules-restore'() {
       if (!(await ask(t('restore_confirm'), t('restore_defaults')))) return;
@@ -1559,7 +1609,7 @@
   document.addEventListener('submit', e => {
     const id = e.target.id;
     const map = {
-      loginForm: doLogin, signupForm: doSignup, calcForm: submitCalc, empForm: submitEmp, rulesForm: submitRules, passForm: submitPass,
+      loginForm: doLogin, signupForm: doSignup, resetForm: submitReset, calcForm: submitCalc, empForm: submitEmp, rulesForm: submitRules, passForm: submitPass,
       async profileForm(ev) {
         ev.preventDefault();
         const name = $('#setName').value.trim();
@@ -1607,6 +1657,9 @@
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); const um = $('#userMenu'); if (um) um.hidden = true; } });
   window.addEventListener('hashchange', render);
+  window.addEventListener('offline', () => toast(t('offline_on')));
+  window.addEventListener('online', () => { toast(t('online_back')); if (user && data) { dirty = true; pushData(); } });
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* offline files unavailable */ }); });
 
   /* =========================================================
      INIT
