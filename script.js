@@ -142,6 +142,12 @@
       forgot_pw: 'Forgot password?', reset_title: 'Reset your password', reset_help: 'Enter your account email and we will send you a link to choose a new password.', reset_btn: 'Send reset link',
       reset_sent: 'If an account exists for that email, a reset link is on its way. Check your inbox and spam folder.',
       offline_on: 'You are offline. Changes are saved on this device and will sync when you are back online.', online_back: 'Back online. Syncing your changes…',
+      photo_upload: 'Upload photo', photo_remove: 'Remove', photo_or_avatar: 'Or pick an avatar', photo_err: 'Please choose an image file (JPG, PNG or WebP).', photo_read: 'That image could not be read. Try another one.',
+      set_tab_account: 'Account', set_tab_workspace: 'Workspace', set_tab_data: 'Data & backup', set_tab_danger: 'Danger zone',
+      set_profile_help: 'Your name and photo, shown across the app.', set_pw_help: 'Use at least 6 characters.', set_company_help: 'Printed at the top of every payslip.', set_prefs_help: 'Language and appearance.',
+      set_backup: 'Backup & restore', set_backup_help: 'Everything is saved to your account automatically. Download a copy to keep for yourself, or restore one from a file.',
+      set_sample: 'Sample data', set_sample_help: 'Fill your account with demo employees and payslips so you can try the app.',
+      danger_help: 'These actions cannot be undone.', danger_runs_help: 'Removes every saved payslip. Employees are kept.', danger_acct_help: 'Permanently deletes your account and all of its data.',
       /* help */
       help_title: 'Help center', help_sub: 'Quick answers and a short guide.', guide: 'Quick guide', g1: 'Add employees on the Employees page.', g2: 'Check overtime and deduction rules on the Rules page.', g3: 'Go to Calculate, pick an employee and pay period, then enter hours.',
       g4: 'Save the result to a payroll run and open or print the payslip.', g5: 'Use Reports and the Dashboard to review totals.', about_t: 'About', about_d: 'TalaSahod is a school project that estimates pay for work periods. It is not an official payroll system.',
@@ -240,6 +246,12 @@
       forgot_pw: 'Nakalimutan ang password?', reset_title: 'I-reset ang password', reset_help: 'Ilagay ang email ng iyong account at magpapadala kami ng link para pumili ng bagong password.', reset_btn: 'Ipadala ang reset link',
       reset_sent: 'Kung may account sa email na iyan, may padalang reset link. Tingnan ang inbox at spam folder.',
       offline_on: 'Offline ka. Naka-save sa device na ito ang mga pagbabago at magsi-sync kapag online ka na ulit.', online_back: 'Online na ulit. Sini-sync ang iyong mga pagbabago…',
+      photo_upload: 'Mag-upload ng larawan', photo_remove: 'Alisin', photo_or_avatar: 'O pumili ng avatar', photo_err: 'Pumili ng image file (JPG, PNG o WebP).', photo_read: 'Hindi mabasa ang larawan. Subukan ang iba.',
+      set_tab_account: 'Account', set_tab_workspace: 'Workspace', set_tab_data: 'Data at backup', set_tab_danger: 'Mapanganib',
+      set_profile_help: 'Ang iyong pangalan at larawan, makikita sa buong app.', set_pw_help: 'Gumamit ng hindi bababa sa 6 na karakter.', set_company_help: 'Nakalimbag sa itaas ng bawat payslip.', set_prefs_help: 'Wika at itsura.',
+      set_backup: 'Backup at restore', set_backup_help: 'Awtomatikong naka-save ang lahat sa iyong account. Mag-download ng kopya para sa sarili mo, o ibalik ang isa mula sa file.',
+      set_sample: 'Sample na data', set_sample_help: 'Punuin ang account ng demo na empleyado at payslip para masubukan ang app.',
+      danger_help: 'Hindi na mababawi ang mga aksyong ito.', danger_runs_help: 'Binubura ang lahat ng naka-save na payslip. Mananatili ang mga empleyado.', danger_acct_help: 'Permanenteng binubura ang iyong account at lahat ng data nito.',
       help_title: 'Tulong', help_sub: 'Mabilis na sagot at maikling gabay.', guide: 'Mabilis na gabay', g1: 'Magdagdag ng empleyado sa pahina ng Mga Empleyado.', g2: 'Suriin ang overtime at mga bawas sa pahina ng Mga Patakaran.', g3: 'Pumunta sa Kalkulahin, pumili ng empleyado at pay period, saka ilagay ang oras.',
       g4: 'I-save ang resulta sa payroll run at buksan o i-print ang payslip.', g5: 'Gamitin ang Mga Ulat at Dashboard para suriin ang kabuuan.', about_t: 'Tungkol dito', about_d: 'Ang TalaSahod ay proyekto sa paaralan na tumatantya ng sahod sa isang work period. Hindi ito opisyal na payroll system.',
       log_emp_add: 'Nagdagdag ng empleyadong {n}', log_emp_edit: 'Na-update ang empleyadong {n}', log_emp_del: 'Binura ang empleyadong {n}', log_run_save: 'Na-save ang payslip ni {n} ({p})', log_run_del: 'Binura ang payslip ni {n}', log_runs_clear: 'Binura lahat ng payroll run',
@@ -356,11 +368,11 @@
     const fallback = nameHint || fu.displayName || String(fu.email || '').split('@')[0];
     if (snap.exists()) {
       const p = snap.data();
-      return { name: p.name || fallback, data: normData(p.data) };
+      return { name: p.name || fallback, photo: p.photo || '', data: normData(p.data) };
     }
     const data0 = normData(legacyData(fu.email));
-    await x.F.setDoc(ref, { name: fallback, email: fu.email || '', data: cleanData(data0), created: x.F.serverTimestamp() });
-    return { name: fallback, data: data0 };
+    await x.F.setDoc(ref, { name: fallback, photo: '', email: fu.email || '', data: cleanData(data0), created: x.F.serverTimestamp() });
+    return { name: fallback, photo: '', data: data0 };
   }
 
   function fbError(e, route) {
@@ -391,7 +403,7 @@
         case 'GET /api/me': {
           if (!fu) return { ok: false, status: 401 };
           const p = await loadProfile(x, fu);
-          return { ok: true, status: 200, user: { email: fu.email, name: p.name }, data: p.data };
+          return { ok: true, status: 200, user: { email: fu.email, name: p.name, photo: p.photo }, data: p.data };
         }
         case 'POST /api/signup': {
           const email = String(body.email || '').trim().toLowerCase(), name = String(body.name || '').trim();
@@ -402,20 +414,20 @@
           const cred = await A.createUserWithEmailAndPassword(auth, email, body.password);
           try { await A.updateProfile(cred.user, { displayName: name }); } catch (e) { /* name is also stored in Firestore */ }
           const p = await loadProfile(x, cred.user, name);
-          return { ok: true, status: 201, user: { email, name: p.name }, data: p.data };
+          return { ok: true, status: 201, user: { email, name: p.name, photo: p.photo }, data: p.data };
         }
         case 'POST /api/login': {
           const email = String(body.email || '').trim().toLowerCase();
           await A.setPersistence(auth, body.remember ? A.browserLocalPersistence : A.browserSessionPersistence);
           const cred = await A.signInWithEmailAndPassword(auth, email, String(body.password || ''));
           const p = await loadProfile(x, cred.user);
-          return { ok: true, status: 200, user: { email: cred.user.email, name: p.name }, data: p.data };
+          return { ok: true, status: 200, user: { email: cred.user.email, name: p.name, photo: p.photo }, data: p.data };
         }
         case 'POST /api/google': {
           await A.setPersistence(auth, A.browserLocalPersistence);
           const cred = await A.signInWithPopup(auth, new A.GoogleAuthProvider());
           const p = await loadProfile(x, cred.user);
-          return { ok: true, status: 200, user: { email: cred.user.email, name: p.name }, data: p.data };
+          return { ok: true, status: 200, user: { email: cred.user.email, name: p.name, photo: p.photo }, data: p.data };
         }
         case 'POST /api/reset': {
           const email = String(body.email || '').trim().toLowerCase();
@@ -439,9 +451,11 @@
           if (!fu) return { ok: false, status: 401 };
           const name = String(body.name || '').trim();
           if (name.length < 2) return { ok: false, status: 400, error: 'name' };
-          await F.updateDoc(F.doc(db, 'users', fu.uid), { name });
+          const photo = String(body.photo || '');
+          if (photo && !/^a:\d{1,2}$/.test(photo) && !(photo.startsWith('data:image/jpeg;base64,') && photo.length < 80000)) return { ok: false, status: 400, error: 'photo' };
+          await F.updateDoc(F.doc(db, 'users', fu.uid), { name, photo });
           try { await A.updateProfile(fu, { displayName: name }); } catch (e) { /* ignore */ }
-          return { ok: true, status: 200, user: { email: fu.email, name } };
+          return { ok: true, status: 200, user: { email: fu.email, name, photo } };
         }
         case 'POST /api/password': {
           if (!fu) return { ok: false, status: 401 };
@@ -486,7 +500,7 @@
     };
   }
   function setSession(res) {
-    user = { email: res.user.email, name: res.user.name };
+    user = { email: res.user.email, name: res.user.name, photo: res.user.photo || '' };
     data = normData(res.data);
   }
   // Changes are sent to the server shortly after they happen (one request at a time).
@@ -533,7 +547,7 @@
     m.innerHTML = `<div class="modal-backdrop" data-act="close-modal"></div>
       <div class="modal-card${wide ? ' wide' : ''}" role="dialog" aria-modal="true"><button class="modal-close" data-act="close-modal" aria-label="${esc(t('close'))}">×</button>${html}</div>`;
     m.hidden = false;
-    const f = $('input:not([type=hidden]), select', m);
+    const f = $('input:not([type=hidden]):not([type=file]), select', m);
     if (f) setTimeout(() => f.focus(), 30);
   }
   function closeModal(silent) {
@@ -844,9 +858,9 @@
         <header class="topbar">
           <div style="display:flex;align-items:center;gap:10px"><button type="button" class="pill-btn menu-btn" data-act="toggle-side" aria-label="${esc(t('menu'))}">☰</button><h1>${esc(t('nav_' + page))}</h1></div>
           <div class="top-actions">${langSelect()}${themeBtn()}
-            <div class="userbox"><button type="button" class="avatar" data-act="toggle-user" aria-label="Account">${esc(initial)}</button>
+            <div class="userbox"><button type="button" class="avatar" data-act="toggle-user" aria-label="Account">${avatarHTML(user.photo, user.name)}</button>
               <div class="usermenu" id="userMenu" hidden>
-                <div class="who"><b>${esc(user.name)}</b><small>${esc(user.email)}</small></div>
+                <div class="who who-cell">${avatarHTML(user.photo, user.name, 'sm')}<div><b>${esc(user.name)}</b><small>${esc(user.email)}</small></div></div>
                 <a href="#/app/settings">${esc(t('nav_settings'))}</a><a href="#/app/help">${esc(t('nav_help'))}</a><a href="#/">${esc(t('nav_home'))}</a>
                 <button type="button" data-act="logout">${esc(t('nav_logout'))}</button>
               </div></div>
@@ -945,7 +959,7 @@
       </div>
       <div class="grid-2" style="margin-top:20px">
         <div class="panel"><div class="toolbar" style="margin-bottom:8px"><h3 class="sub-h first" style="margin:0">${esc(t('recent'))}</h3><a class="link" href="#/app/runs">${esc(t('view_all'))}</a></div>
-          ${recent.length ? `<div class="table-wrap"><table class="data"><tbody>${recent.map(r => `<tr><td>${esc(r.name)}<small>${periodLabel(r.start, r.end)}</small></td><td class="num"><b>${peso(r.net)}</b></td><td><div class="row-actions"><button type="button" data-act="run-slip" data-id="${esc(r.id)}">${esc(t('payslip'))}</button></div></td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${esc(t('no_runs'))}</div>`}</div>
+          ${recent.length ? `<div class="table-wrap"><table class="data"><tbody>${recent.map(r => `<tr><td><div class="who-cell">${avatarHTML(empPhoto(r.employeeId), r.name, 'sm')}<div>${esc(r.name)}<small>${periodLabel(r.start, r.end)}</small></div></div></td><td class="num"><b>${peso(r.net)}</b></td><td><div class="row-actions"><button type="button" data-act="run-slip" data-id="${esc(r.id)}">${esc(t('payslip'))}</button></div></td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${esc(t('no_runs'))}</div>`}</div>
         <div class="panel"><h3 class="sub-h first">${esc(t('activity'))}</h3>
           ${data.log.length ? `<ul class="activity">${data.log.slice(0, 7).map(l => `<li><div>${esc(t('log_' + l.k, l.v))}<small>${esc(fmtDT(l.at))}</small></div></li>`).join('')}</ul>` : `<div class="empty">${esc(t('no_activity'))}</div>`}</div>
       </div>`;
@@ -1055,8 +1069,8 @@
     const box = $('#results'); if (!box) return;
     if (!current) { box.innerHTML = `<div class="empty">${t('results_empty')}</div>`; return; }
     const c = current;
-    box.innerHTML = `<h3 class="res-title">${esc(c.name)}</h3>
-      <p class="res-meta">${esc(c.code)}${c.position ? ' · ' + esc(c.position) : ''} · ${periodLabel(c.start, c.end)}</p>
+    box.innerHTML = `<div class="who-cell" style="margin-bottom:12px">${avatarHTML(empPhoto(c.employeeId), c.name, 'md')}<div><h3 class="res-title">${esc(c.name)}</h3>
+      <p class="res-meta" style="margin:0">${esc(c.code)}${c.position ? ' · ' + esc(c.position) : ''} · ${periodLabel(c.start, c.end)}</p></div></div>
       ${itemizedTable(c)}
       <div class="net-box"><span>${esc(t('take_home'))}</span><b>${peso(c.net)}</b></div>
       <div class="actions"><button type="button" class="btn" data-act="calc-save" ${c.saved ? 'disabled' : ''}>${esc(c.saved ? t('saved') : t('save_run'))}</button>
@@ -1103,6 +1117,63 @@
   /* =========================================================
      EMPLOYEES
      ========================================================= */
+  /* =========================================================
+     PHOTOS & AVATARS
+     A photo is resized to a small 128px JPEG and stored with the record; an avatar is just a code like "a:3".
+     ========================================================= */
+  const AVATARS = [['🐱', '#f9c5d8'], ['🐶', '#ffe1a8'], ['🦊', '#ffc9a0'], ['🐼', '#d9e2f2'], ['🐨', '#d4d8e0'], ['🐰', '#f6d4ea'],
+    ['🦄', '#e4d4fa'], ['🐸', '#cdeccb'], ['🐥', '#fff0a6'], ['🌸', '#fbd0e0'], ['⭐', '#fde9a2'], ['🚀', '#c9dcf8']];
+  function avatarHTML(photo, name, cls) {
+    cls = cls || '';
+    const n = String(name || '').trim(), init = n ? n.charAt(0).toUpperCase() : '?';
+    if (photo && String(photo).startsWith('data:image/')) return `<i class="pic ${cls}"><img src="${esc(photo)}" alt=""></i>`;
+    const m = /^a:(\d+)$/.exec(photo || '');
+    if (m && AVATARS[+m[1]]) return `<i class="pic ${cls}" style="background:${AVATARS[+m[1]][1]}">${AVATARS[+m[1]][0]}</i>`;
+    return `<i class="pic init ${cls}">${esc(init)}</i>`;
+  }
+  const empPhoto = id => { const e = data && data.employees.find(x => x.id === id); return e && e.photo ? e.photo : ''; };
+  function pickerHTML(photo, nameSrc, nameVal) {
+    photo = photo || '';
+    return `<div class="photo-picker" data-name-src="${esc(nameSrc)}">
+      <div class="pp-top">
+        <button type="button" class="pp-preview" data-act="pp-upload" aria-label="${esc(t('photo_upload'))}">${avatarHTML(photo, nameVal, 'lg')}<span class="pp-cam">📷</span></button>
+        <div class="pp-btns"><button type="button" class="btn small" data-act="pp-upload">${esc(t('photo_upload'))}</button><button type="button" class="btn small ghost" data-act="pp-remove">${esc(t('photo_remove'))}</button></div>
+      </div>
+      <p class="hint">${esc(t('photo_or_avatar'))}</p>
+      <div class="pp-avatars">${AVATARS.map((a, i) => `<button type="button" data-act="pp-avatar" data-val="a:${i}" class="${photo === 'a:' + i ? 'sel' : ''}" aria-label="Avatar ${i + 1}">${avatarHTML('a:' + i, '')}</button>`).join('')}</div>
+      <input type="hidden" class="pp-value" value="${esc(photo)}">
+      <input type="file" class="pp-file" accept="image/*" hidden>
+    </div>`;
+  }
+  function pickerSet(p, val) {
+    $('.pp-value', p).value = val;
+    const src = p.dataset.nameSrc, nameEl = src ? $(src) : null;
+    $('.pp-preview', p).innerHTML = avatarHTML(val, nameEl ? nameEl.value : '', 'lg') + '<span class="pp-cam">📷</span>';
+    $$('.pp-avatars button', p).forEach(b => b.classList.toggle('sel', b.dataset.val === val));
+  }
+  function resizeImage(file, size) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//.test(file.type) || file.size > 15e6) return reject(new Error('type'));
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas'); c.width = c.height = size;
+        const ctx = c.getContext('2d'), s = Math.min(img.width, img.height);
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);   // centered square crop
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.78));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('read')); };
+      img.src = url;
+    });
+  }
+  async function handlePhotoFile(inp) {
+    const f = inp.files[0]; inp.value = '';
+    if (!f) return;
+    const p = inp.closest('.photo-picker');
+    try { pickerSet(p, await resizeImage(f, 128)); } catch (e) { toast(t(e.message === 'type' ? 'photo_err' : 'photo_read')); }
+  }
+
   function empView() {
     const depts = Array.from(new Set(data.employees.map(e => e.dept).filter(Boolean))).sort();
     return `<div class="page-head"><div><h2>${esc(t('emp_title'))}</h2><p>${esc(t('emp_sub'))}</p></div><button type="button" class="btn" data-act="emp-add">+ ${esc(t('add_emp'))}</button></div>
@@ -1121,7 +1192,7 @@
       .sort((a, b) => a.name.localeCompare(b.name));
     if (!list.length) { wrap.innerHTML = `<div class="empty">${esc(t('no_match'))}</div>`; return; }
     wrap.innerHTML = `<table class="data"><thead><tr><th>${esc(t('th_employee'))}</th><th>${esc(t('th_position'))}</th><th>${esc(t('th_dept'))}</th><th class="num">${esc(t('th_rate'))}</th><th>${esc(t('th_status'))}</th><th></th></tr></thead><tbody>` +
-      list.map(e => `<tr><td>${esc(e.name)}<small>${esc(e.code)}</small></td><td>${esc(e.position || '—')}</td><td>${esc(e.dept || '—')}</td><td class="num">${peso(e.rate)}</td>
+      list.map(e => `<tr><td><div class="who-cell">${avatarHTML(e.photo, e.name, 'sm')}<div>${esc(e.name)}<small>${esc(e.code)}</small></div></div></td><td>${esc(e.position || '—')}</td><td>${esc(e.dept || '—')}</td><td class="num">${peso(e.rate)}</td>
         <td><span class="tag ${e.status === 'inactive' ? 'off' : 'ok'}">${esc(e.status === 'inactive' ? t('inactive') : t('active'))}</span></td>
         <td><div class="row-actions"><button type="button" data-act="emp-edit" data-id="${esc(e.id)}">${esc(t('edit'))}</button><button type="button" class="del" data-act="emp-del" data-id="${esc(e.id)}">${esc(t('delete'))}</button></div></td></tr>`).join('') + '</tbody></table>';
   }
@@ -1130,6 +1201,7 @@
     openModal(`<h3 class="mt">${esc(emp ? t('edit_emp') : t('add_emp'))}</h3>
       <form id="empForm" novalidate>
         <input type="hidden" id="empEditId" value="${esc(emp ? emp.id : '')}">
+        ${pickerHTML(e.photo, '#empName', e.name)}
         <div class="field"><label for="empName">${esc(t('full_name'))}</label><input id="empName" type="text" maxlength="60" placeholder="${esc(t('ph_name'))}" autocomplete="off" value="${esc(e.name)}"><small class="field-err" id="err-empName"></small></div>
         <div class="row2">
           <div class="field"><label for="empCode">${esc(t('emp_id'))} <small class="hint">${esc(t('optional'))}</small></label><input id="empCode" type="text" maxlength="20" placeholder="${esc(t('ph_empid'))}" autocomplete="off" value="${esc(e.code)}"><small class="field-err" id="err-empCode"></small></div>
@@ -1151,6 +1223,7 @@
     $$('#empForm .field-err').forEach(s => { s.textContent = ''; });
     $$('#empForm .invalid').forEach(i => i.classList.remove('invalid'));
     const editId = $('#empEditId').value;
+    const photo = $('#empForm .pp-value').value;
     const name = $('#empName').value.trim();
     let code = $('#empCode').value.trim();
     const position = $('#empRole').value.trim(), dept = $('#empDeptIn').value.trim(), hired = $('#empHired').value, status = $('#empStatus').value;
@@ -1169,10 +1242,10 @@
     }
     if (editId) {
       const emp = data.employees.find(x => x.id === editId);
-      if (emp) Object.assign(emp, { name, code, position, dept, hired, status, rate: r2(rate) });
+      if (emp) Object.assign(emp, { name, code, position, dept, hired, status, photo, rate: r2(rate) });
       logAct('emp_edit', { n: name }); toast(t('toast_emp_edit'));
     } else {
-      data.employees.push({ id: uid(), name, code, position, dept, hired, status, rate: r2(rate) });
+      data.employees.push({ id: uid(), name, code, position, dept, hired, status, photo, rate: r2(rate) });
       logAct('emp_add', { n: name }); toast(t('toast_emp_add'));
     }
     saveData();
@@ -1210,7 +1283,7 @@
       <h3 class="sub-h">${esc(t('slips_view'))}</h3>`;
     if (!list.length) html += `<div class="empty">${data.runs.length ? esc(t('no_match')) : t('no_runs')}</div>`;
     else html += `<div class="table-wrap"><table class="data"><thead><tr><th>${esc(t('th_employee'))}</th>${all ? `<th>${esc(t('th_period'))}</th>` : ''}<th class="num">${esc(t('th_hours'))}</th><th class="num">${esc(t('th_gross'))}</th><th class="num">${esc(t('th_ded'))}</th><th class="num">${esc(t('th_net'))}</th><th></th></tr></thead><tbody>` +
-      list.map(r => `<tr><td>${esc(r.name)}<small>${esc(r.code)}</small></td>${all ? `<td>${periodLabel(r.start, r.end)}</td>` : ''}
+      list.map(r => `<tr><td><div class="who-cell">${avatarHTML(empPhoto(r.employeeId), r.name, 'sm')}<div>${esc(r.name)}<small>${esc(r.code)}</small></div></div></td>${all ? `<td>${periodLabel(r.start, r.end)}</td>` : ''}
         <td class="num">${num(r.regHours)}${r.otHours ? ' + ' + num(r.otHours) + ' OT' : ''}</td><td class="num">${peso(r.gross)}</td><td class="num">${peso(r.totalDed)}</td><td class="num"><b>${peso(r.net)}</b></td>
         <td><div class="row-actions"><button type="button" data-act="run-slip" data-id="${esc(r.id)}">${esc(t('payslip'))}</button><button type="button" class="del" data-act="run-del" data-id="${esc(r.id)}">${esc(t('delete'))}</button></div></td></tr>`).join('') +
       `</tbody><tfoot><tr><td colspan="${all ? 3 : 2}">${esc(t('totals'))}</td><td class="num">${peso(sum(list, 'gross'))}</td><td class="num">${peso(sum(list, 'totalDed'))}</td><td class="num">${peso(sum(list, 'net'))}</td><td></td></tr></tfoot></table></div>`;
@@ -1259,7 +1332,7 @@
       ${company ? `<p class="company">${esc(t('brand'))}</p>` : ''}
       <p class="tagline">${esc(r.id ? t('slip_title') : t('slip_preview'))}</p>
       <div class="slip-meta">
-        <div><span>${esc(t('th_employee'))}</span>${esc(r.name)}</div><div><span>${esc(t('emp_id'))}</span>${esc(r.code)}</div>
+        <div><span>${esc(t('th_employee'))}</span><div class="who-cell">${avatarHTML(empPhoto(r.employeeId), r.name, 'sm')}${esc(r.name)}</div></div><div><span>${esc(t('emp_id'))}</span>${esc(r.code)}</div>
         <div><span>${esc(t('position'))}</span>${esc(r.position || '—')}</div><div><span>${esc(t('dept'))}</span>${esc(r.dept || '—')}</div>
         <div><span>${esc(t('th_period'))}</span>${periodLabel(r.start, r.end)}</div><div><span>${esc(t('th_rate'))}</span>${peso(r.rate)}</div>
         <div><span>${esc(t('gen'))}</span>${when.toLocaleDateString(locale(), { month: 'short', day: 'numeric', year: 'numeric' })}</div>
@@ -1410,46 +1483,63 @@
      ========================================================= */
   function settingsView() {
     const theme = document.documentElement.getAttribute('data-theme');
+    const tabs = ['account', 'workspace', 'data', 'danger'];
+    const tab = tabs.includes(ui.setTab) ? ui.setTab : 'account';
+    const panes = {
+      account: `
+        <form class="panel" id="profileForm" novalidate>
+          <h3 class="sub-h first">${esc(t('profile'))}</h3><p class="sec-help">${esc(t('set_profile_help'))}</p>
+          ${pickerHTML(user.photo, '#setName', user.name)}
+          <div class="field"><label for="setName">${esc(t('full_name'))}</label><input id="setName" type="text" value="${esc(user.name)}"></div>
+          <div class="field"><label>${esc(t('email'))}</label><input type="email" value="${esc(user.email)}" disabled></div>
+          <p class="form-error" id="profileErr" role="alert"></p>
+          <button class="btn" type="submit">${esc(t('save'))}</button>
+        </form>
+        <form class="panel" id="passForm" novalidate>
+          <h3 class="sub-h first">${esc(t('change_pw'))}</h3><p class="sec-help">${esc(t('set_pw_help'))}</p>
+          <div class="field"><label for="pwCur">${esc(t('cur_pw'))}</label><input id="pwCur" type="password" autocomplete="current-password"></div>
+          <div class="row2">
+            <div class="field"><label for="pwNew">${esc(t('new_pw'))}</label><input id="pwNew" type="password" autocomplete="new-password" placeholder="${esc(t('ph_pw_new'))}"></div>
+            <div class="field"><label for="pwNew2">${esc(t('confirm_pw'))}</label><input id="pwNew2" type="password" autocomplete="new-password"></div>
+          </div>
+          <p class="form-error" id="passErr" role="alert"></p>
+          <button class="btn" type="submit">${esc(t('change_pw'))}</button>
+        </form>`,
+      workspace: `
+        <form class="panel" id="companyForm" novalidate>
+          <h3 class="sub-h first">${esc(t('company'))}</h3><p class="sec-help">${esc(t('set_company_help'))}</p>
+          <div class="field"><label for="setCompany">${esc(t('company_name'))}</label><input id="setCompany" type="text" maxlength="60" placeholder="${esc(t('slip_no_company'))}" value="${esc(data.settings.company || '')}"></div>
+          <button class="btn" type="submit">${esc(t('save'))}</button>
+        </form>
+        <div class="panel">
+          <h3 class="sub-h first">${esc(t('prefs'))}</h3><p class="sec-help">${esc(t('set_prefs_help'))}</p>
+          <div class="row2">
+            <div class="field"><label for="setLang">${esc(t('lang'))}</label><select id="setLang" data-lang>${langOptions()}</select></div>
+            <div class="field"><label for="setTheme">${esc(t('theme_toggle'))}</label><select id="setTheme" data-theme-select><option value="dark" ${theme === 'dark' ? 'selected' : ''}>${esc(t('theme_dark'))}</option><option value="light" ${theme === 'light' ? 'selected' : ''}>${esc(t('theme_light'))}</option></select></div>
+          </div>
+        </div>`,
+      data: `
+        <div class="panel">
+          <h3 class="sub-h first">${esc(t('set_backup'))}</h3><p class="sec-help">${esc(t('set_backup_help'))}</p>
+          <p class="data-count"><b>${data.employees.length}</b> ${esc(t('st_emp'))} · <b>${data.runs.length}</b> ${esc(t('st_slips'))}</p>
+          <div class="actions tight"><button type="button" class="btn" data-act="backup">${esc(t('backup'))}</button>
+            <button type="button" class="btn ghost" data-act="restore-pick">${esc(t('restore'))}</button></div>
+          <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+        </div>
+        <div class="panel">
+          <h3 class="sub-h first">${esc(t('set_sample'))}</h3><p class="sec-help">${esc(t('set_sample_help'))}</p>
+          <button type="button" class="btn ghost" data-act="demo">${esc(t('load_demo'))}</button>
+        </div>`,
+      danger: `
+        <div class="panel danger-zone">
+          <h3 class="sub-h first">${esc(t('danger'))}</h3><p class="sec-help">${esc(t('danger_help'))}</p>
+          <div class="set-row"><div><b>${esc(t('wipe_runs'))}</b><small>${esc(t('danger_runs_help'))}</small></div><button type="button" class="btn danger small" data-act="runs-clear">${esc(t('wipe_runs'))}</button></div>
+          <div class="set-row"><div><b>${esc(t('del_account'))}</b><small>${esc(t('danger_acct_help'))}</small></div><button type="button" class="btn danger small" data-act="del-account">${esc(t('del_account'))}</button></div>
+        </div>`
+    };
     return `<div class="page-head"><div><h2>${esc(t('set_title'))}</h2><p>${esc(t('set_sub'))}</p></div></div>
-    <div class="setting-grid">
-      <form class="panel" id="profileForm" novalidate>
-        <h3 class="sub-h first">${esc(t('profile'))}</h3>
-        <div class="field"><label for="setName">${esc(t('full_name'))}</label><input id="setName" type="text" value="${esc(user.name)}"></div>
-        <div class="field"><label>${esc(t('email'))}</label><input type="email" value="${esc(user.email)}" disabled></div>
-        <p class="form-error" id="profileErr" role="alert"></p>
-        <button class="btn" type="submit">${esc(t('save'))}</button>
-      </form>
-      <form class="panel" id="companyForm" novalidate>
-        <h3 class="sub-h first">${esc(t('company'))}</h3>
-        <div class="field"><label for="setCompany">${esc(t('company_name'))}</label><input id="setCompany" type="text" maxlength="60" placeholder="${esc(t('slip_no_company'))}" value="${esc(data.settings.company || '')}"></div>
-        <button class="btn" type="submit">${esc(t('save'))}</button>
-      </form>
-      <div class="panel">
-        <h3 class="sub-h first">${esc(t('prefs'))}</h3>
-        <div class="field"><label for="setLang">${esc(t('lang'))}</label><select id="setLang" data-lang>${langOptions()}</select></div>
-        <div class="field"><label for="setTheme">${esc(t('theme_toggle'))}</label><select id="setTheme" data-theme-select><option value="dark" ${theme === 'dark' ? 'selected' : ''}>${esc(t('theme_dark'))}</option><option value="light" ${theme === 'light' ? 'selected' : ''}>${esc(t('theme_light'))}</option></select></div>
-      </div>
-      <form class="panel" id="passForm" novalidate>
-        <h3 class="sub-h first">${esc(t('change_pw'))}</h3>
-        <div class="field"><label for="pwCur">${esc(t('cur_pw'))}</label><input id="pwCur" type="password" autocomplete="current-password"></div>
-        <div class="field"><label for="pwNew">${esc(t('new_pw'))}</label><input id="pwNew" type="password" autocomplete="new-password" placeholder="${esc(t('ph_pw_new'))}"></div>
-        <div class="field"><label for="pwNew2">${esc(t('confirm_pw'))}</label><input id="pwNew2" type="password" autocomplete="new-password"></div>
-        <p class="form-error" id="passErr" role="alert"></p>
-        <button class="btn" type="submit">${esc(t('change_pw'))}</button>
-      </form>
-      <div class="panel">
-        <h3 class="sub-h first">${esc(t('data_title'))}</h3><p class="hint block">${esc(t('data_help'))}</p>
-        <div class="actions tight"><button type="button" class="btn" data-act="backup">${esc(t('backup'))}</button>
-          <button type="button" class="btn ghost" data-act="restore-pick">${esc(t('restore'))}</button>
-          <button type="button" class="btn ghost" data-act="demo">${esc(t('load_demo'))}</button></div>
-        <input type="file" id="restoreFile" accept="application/json,.json" hidden>
-        <p class="hint block" style="margin-top:12px">${esc(t('storage_note'))}</p>
-      </div>
-      <div class="panel danger-zone">
-        <h3 class="sub-h first">${esc(t('danger'))}</h3>
-        <div class="actions tight"><button type="button" class="btn danger" data-act="runs-clear">${esc(t('wipe_runs'))}</button><button type="button" class="btn danger" data-act="del-account">${esc(t('del_account'))}</button></div>
-      </div>
-    </div>`;
+    <nav class="tabs" role="tablist" aria-label="${esc(t('set_title'))}">${tabs.map(k => `<button type="button" role="tab" class="tab${k === tab ? ' active' : ''}" aria-selected="${k === tab}" data-act="set-tab" data-tab="${k}">${esc(t('set_tab_' + k))}</button>`).join('')}</nav>
+    <div class="set-wrap">${panes[tab]}</div>`;
   }
   async function submitPass(e) {
     e.preventDefault();
@@ -1491,7 +1581,7 @@
     const mult = data.rules.otOptions[0];
     demo.forEach((d, i) => {
       let emp = data.employees.find(e => e.code === d[0]);
-      if (!emp) { emp = { id: uid(), code: d[0], name: d[1], position: d[2], dept: d[3], rate: d[4], status: 'active', hired: '' }; data.employees.push(emp); }
+      if (!emp) { emp = { id: uid(), code: d[0], name: d[1], position: d[2], dept: d[3], rate: d[4], status: 'active', hired: '', photo: 'a:' + (i * 3 + 1) }; data.employees.push(emp); }
       periods.forEach((p, j) => {
         if (data.runs.some(r => r.employeeId === emp.id && r.start === p[0] && r.end === p[1])) return;
         const v = { employeeId: emp.id, name: emp.name, code: emp.code, position: emp.position, dept: emp.dept, start: p[0], end: p[1], rate: emp.rate, regHours: hours[i][j][0], otHours: hours[i][j][1], otMult: mult.mult, otLabel: otLabel(mult), bonus: i === 3 ? 500 : 0, deductions: rule };
@@ -1572,6 +1662,10 @@
     'rule-add-ded'() { $('#dedRules').insertAdjacentHTML('beforeend', dedRowHTML({ id: uid(), name: '', mode: 'fixed', value: 0, enabled: true })); const r = $$('#dedRules .r-name'); r[r.length - 1].focus(); },
     'google-off'() { setAuthMsg(t('err_google_off')); },
     'google-signin': googleSignIn,
+    'pp-upload'(el) { $('.pp-file', el.closest('.photo-picker')).click(); },
+    'pp-avatar'(el) { pickerSet(el.closest('.photo-picker'), el.dataset.val); },
+    'pp-remove'(el) { pickerSet(el.closest('.photo-picker'), ''); },
+    'set-tab'(el) { ui.setTab = el.dataset.tab; render(); },
     forgot: openReset,
     'rule-rm'(el) { el.closest('.rule-row').remove(); },
     async 'rules-restore'() {
@@ -1614,9 +1708,9 @@
         ev.preventDefault();
         const name = $('#setName').value.trim();
         if (name.length < 2) { $('#profileErr').textContent = t('err_name'); return; }
-        const res = await api('PUT', '/api/profile', { name });
+        const res = await api('PUT', '/api/profile', { name, photo: $('#profileForm .pp-value').value });
         if (!res.ok) { $('#profileErr').textContent = res.status === 0 ? t('err_server') : t('err_generic'); return; }
-        user.name = res.user.name; toast(t('toast_profile')); render();
+        user.name = res.user.name; user.photo = res.user.photo || ''; toast(t('toast_profile')); render();
       },
       companyForm(ev) { ev.preventDefault(); data.settings.company = $('#setCompany').value.trim(); saveData(); toast(t('toast_company')); },
       convForm(ev) { ev.preventDefault(); },
@@ -1627,6 +1721,7 @@
 
   document.addEventListener('input', e => {
     const el = e.target;
+    if (el.id === 'empName' || el.id === 'setName') $$('.photo-picker').forEach(p => { if (!$('.pp-value', p).value) pickerSet(p, ''); });   // keep the initial in sync
     if (el.closest('#calcForm')) captureDraft();
     else if (el.id === 'signupPass') updatePwMeter(el.value);
     else if (el.closest('#convForm')) updateConv();
@@ -1635,6 +1730,7 @@
   });
   document.addEventListener('change', e => {
     const el = e.target;
+    if (el.classList && el.classList.contains('pp-file')) { handlePhotoFile(el); return; }
     if (el.hasAttribute('data-lang')) { setLang(el.value); return; }
     if (el.hasAttribute('data-theme-select')) { root.setAttribute('data-theme', el.value); store.set('mkb_theme', el.value); return; }
     if (el.id === 'restoreFile') { if (el.files[0]) restoreFromFile(el.files[0]); el.value = ''; return; }
